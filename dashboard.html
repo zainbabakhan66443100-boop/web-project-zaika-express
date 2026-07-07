@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders | Zaiqa Express</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div id="siteNavbar"></div>
+
+  <div id="pageContent">
+    <!-- filled by JS -->
+  </div>
+
+  <div id="siteFooter"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    function statusClass(status) {
+      return {
+        'Pending': 'status-pending',
+        'Preparing': 'status-preparing',
+        'Delivered': 'status-delivered',
+        'Cancelled': 'status-cancelled'
+      }[status] || 'status-pending';
+    }
+
+    function renderDashboard() {
+      const session = getSession();
+      const content = document.getElementById('pageContent');
+
+      if (!session) {
+        content.innerHTML = `
+          <div class="guard-screen">
+            <div>
+              <div class="icon">🔒</div>
+              <h2>Please login to view your orders</h2>
+              <p style="color:var(--gray); margin:10px 0 24px;">Your order history is saved to your account.</p>
+              <a href="login.html" class="btn btn-primary">Login</a>
+              <a href="register.html" class="btn btn-secondary">Sign Up</a>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const myOrders = getOrders().filter(o => o.userId === session.id).sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      let body = `
+        <section class="dash-header">
+          <div class="container">
+            <h1>Welcome back, ${session.name.split(' ')[0]} 👋</h1>
+            <p>Here's a record of every order you've placed.</p>
+          </div>
+        </section>
+        <section class="section">
+          <div class="container">`;
+
+      if (myOrders.length === 0) {
+        body += `
+          <div class="empty-state">
+            <div class="icon">📦</div>
+            <h3>No orders yet</h3>
+            <p>When you place an order, it'll show up here.</p>
+            <a href="menu.html" class="btn btn-primary">Browse Menu</a>
+          </div>`;
+      } else {
+        body += myOrders.map(order => `
+          <div class="order-card">
+            <div class="order-card-head">
+              <div>
+                <span class="order-id">${order.id}</span>
+                <div class="order-date">${new Date(order.date).toLocaleString()}</div>
+              </div>
+              <span class="status-badge ${statusClass(order.status)}">${order.status}</span>
+            </div>
+            <div class="order-items-list">
+              ${order.items.map(i => `<span>${i.icon} ${i.name} x${i.qty}</span>`).join(' · ')}
+            </div>
+            <div class="order-card-foot">
+              <span style="font-size:0.85rem; color:var(--gray);">Deliver to: ${order.address}</span>
+              <span class="order-total">Rs. ${order.total}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      body += `</div></section>`;
+      content.innerHTML = body;
+    }
+
+    document.addEventListener('DOMContentLoaded', renderDashboard);
+  </script>
+</body>
+</html>

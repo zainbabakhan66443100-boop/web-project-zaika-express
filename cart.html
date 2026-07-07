@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Cart | Zaiqa Express</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div id="siteNavbar"></div>
+
+  <section class="page-header">
+    <div class="container">
+      <h1>Your Cart</h1>
+      <p>Review your items before checking out.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div id="cartContent"></div>
+    </div>
+  </section>
+
+  <div id="siteFooter"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/cart-utils.js"></script>
+  <script>
+    const DELIVERY_FEE = 60;
+
+    function renderCart() {
+      const cart = getCart();
+      const content = document.getElementById('cartContent');
+
+      if (cart.length === 0) {
+        content.innerHTML = `
+          <div class="empty-state">
+            <div class="icon">🛒</div>
+            <h3>Your cart is empty</h3>
+            <p>Looks like you haven't added anything yet.</p>
+            <a href="menu.html" class="btn btn-primary">Browse Menu</a>
+          </div>`;
+        return;
+      }
+
+      const subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+      const total = subtotal + DELIVERY_FEE;
+
+      content.innerHTML = `
+        <div class="cart-layout">
+          <div>
+            ${cart.map(item => `
+              <div class="cart-item" data-id="${item.id}">
+                <div class="cart-item-icon">${item.icon}</div>
+                <div>
+                  <div class="cart-item-name">${item.name}</div>
+                  <div class="cart-item-price">Rs. ${item.price} each</div>
+                </div>
+                <div class="qty-stepper">
+                  <button class="qty-minus" data-id="${item.id}">−</button>
+                  <span>${item.qty}</span>
+                  <button class="qty-plus" data-id="${item.id}">+</button>
+                </div>
+                <div class="cart-item-price"><b>Rs. ${item.price * item.qty}</b></div>
+                <button class="remove-item" data-id="${item.id}">Remove</button>
+              </div>
+            `).join('')}
+          </div>
+          <div class="summary-card">
+            <h3>Order Summary</h3>
+            <div class="summary-row"><span>Subtotal</span><span>Rs. ${subtotal}</span></div>
+            <div class="summary-row"><span>Delivery Fee</span><span>Rs. ${DELIVERY_FEE}</span></div>
+            <div class="summary-total"><span>Total</span><span>Rs. ${total}</span></div>
+            <a href="checkout.html" class="btn btn-primary btn-block" style="margin-top:20px;">Proceed to Checkout</a>
+            <a href="menu.html" class="btn btn-secondary btn-block" style="margin-top:10px;">Add More Items</a>
+          </div>
+        </div>
+      `;
+
+      content.querySelectorAll('.qty-plus').forEach(btn =>
+        btn.addEventListener('click', () => { changeQty(parseInt(btn.dataset.id), 1); renderCart(); })
+      );
+      content.querySelectorAll('.qty-minus').forEach(btn =>
+        btn.addEventListener('click', () => { changeQty(parseInt(btn.dataset.id), -1); renderCart(); })
+      );
+      content.querySelectorAll('.remove-item').forEach(btn =>
+        btn.addEventListener('click', () => { removeFromCart(parseInt(btn.dataset.id)); renderCart(); showToast('Item removed'); })
+      );
+    }
+
+    document.addEventListener('DOMContentLoaded', renderCart);
+  </script>
+</body>
+</html>

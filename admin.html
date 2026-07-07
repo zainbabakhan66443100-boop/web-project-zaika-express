@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel | Zaiqa Express</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div id="siteNavbar"></div>
+
+  <div id="pageContent"></div>
+
+  <!-- Add/Edit Food Modal -->
+  <div class="modal-overlay" id="foodModal">
+    <div class="modal-box">
+      <h2 id="modalTitle">Add Food Item</h2>
+      <form id="foodForm">
+        <input type="hidden" id="foodId">
+        <div class="form-group">
+          <label for="foodName">Food Name</label>
+          <input type="text" id="foodName" placeholder="e.g. Chicken Biryani" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="foodCategory">Category</label>
+            <input type="text" id="foodCategory" placeholder="e.g. Main Course" required>
+          </div>
+          <div class="form-group">
+            <label for="foodPrice">Price (Rs.)</label>
+            <input type="number" id="foodPrice" placeholder="e.g. 350" min="1" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="foodIcon">Emoji Icon</label>
+          <input type="text" id="foodIcon" placeholder="e.g. 🍛" maxlength="4" required>
+        </div>
+        <div class="form-group">
+          <label for="foodDesc">Description</label>
+          <textarea id="foodDesc" rows="3" placeholder="Short description shown on the menu card" required></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary btn-block" id="cancelModal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-block">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Order status modal -->
+  <div class="modal-overlay" id="statusModal">
+    <div class="modal-box">
+      <h2>Update Order Status</h2>
+      <input type="hidden" id="statusOrderId">
+      <div class="form-group">
+        <label for="statusSelect">Status</label>
+        <select id="statusSelect">
+          <option value="Pending">Pending</option>
+          <option value="Preparing">Preparing</option>
+          <option value="Delivered">Delivered</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary btn-block" id="cancelStatusModal">Cancel</button>
+        <button type="button" class="btn btn-primary btn-block" id="saveStatusBtn">Update</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="siteFooter"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    let activeTab = 'overview';
+
+    function renderAdminShell() {
+      const session = getSession();
+      const content = document.getElementById('pageContent');
+
+      if (!session || session.role !== 'admin') {
+        content.innerHTML = `
+          <div class="guard-screen">
+            <div>
+              <div class="icon">🔒</div>
+              <h2>Admin access required</h2>
+              <p style="color:var(--gray); margin:10px 0 24px;">Please login with an admin account to view this page.</p>
+              <a href="login.html" class="btn btn-primary">Login</a>
+            </div>
+          </div>`;
+        return;
+      }
+
+      content.innerHTML = `
+        <div class="admin-shell">
+          <aside class="admin-sidebar">
+            <div class="admin-sidebar-head">
+              <div style="color:#FBF6EE; font-weight:700; margin-bottom:6px;">${session.name}</div>
+              <span class="role-tag">Admin</span>
+            </div>
+            <div class="admin-nav-item" data-tab="overview">📊 Overview</div>
+            <div class="admin-nav-item" data-tab="menu">🍽️ Manage Menu</div>
+            <div class="admin-nav-item" data-tab="orders">📦 View Orders</div>
+          </aside>
+          <main class="admin-main" id="adminMain"></main>
+        </div>`;
+
+      content.querySelectorAll('.admin-nav-item').forEach(item => {
+        item.addEventListener('click', () => {
+          activeTab = item.dataset.tab;
+          renderTabs();
+          renderAdminMain();
+        });
+      });
+
+      renderTabs();
+      renderAdminMain();
+    }
+
+    function renderTabs() {
+      document.querySelectorAll('.admin-nav-item').forEach(item => {
+        item.classList.toggle('active', item.dataset.tab === activeTab);
+      });
+    }
+
+    function renderAdminMain() {
+      const main = document.getElementById('adminMain');
+      if (activeTab === 'overview') return renderOverview(main);
+      if (activeTab === 'menu') return renderMenuManager(main);
+      if (activeTab === 'orders') return renderOrdersManager(main);
+    }
+
+    // ---------------- OVERVIEW ----------------
+    function renderOverview(main) {
+      const orders = getOrders();
+      const food = getFoodItems();
+      const users = getUsers().filter(u => u.role === 'customer');
+      const revenue = orders.reduce((sum, o) => sum + o.total, 0);
+
+      main.innerHTML = `
+        <div class="admin-topbar"><h1>Dashboard Overview</h1></div>
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-label">Total Orders</div><div class="stat-value">${orders.length}</div></div>
+          <div class="stat-card"><div class="stat-label">Menu Items</div><div class="stat-value">${food.length}</div></div>
+          <div class="stat-card"><div class="stat-label">Registered Customers</div><div class="stat-value">${users.length}</div></div>
+          <div class="stat-card"><div class="stat-label">Total Revenue</div><div class="stat-value">Rs. ${revenue}</div></div>
+        </div>
+        <div class="admin-panel-section">
+          <div class="panel-head"><h2>Recent Orders</h2></div>
+          <table class="data-table">
+            <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+              ${orders.slice(-5).reverse().map(o => `
+                <tr>
+                  <td><b>${o.id}</b></td>
+                  <td>${o.customerName}</td>
+                  <td>${o.items.length} item(s)</td>
+                  <td>Rs. ${o.total}</td>
+                  <td><span class="status-badge ${statusClass(o.status)}">${o.status}</span></td>
+                </tr>
+              `).join('') || `<tr><td colspan="5" style="text-align:center; color:var(--gray);">No orders yet</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function statusClass(status) {
+      return {
+        'Pending': 'status-pending',
+        'Preparing': 'status-preparing',
+        'Delivered': 'status-delivered',
+        'Cancelled': 'status-cancelled'
+      }[status] || 'status-pending';
+    }
+
+    // ---------------- MENU MANAGER ----------------
+    function renderMenuManager(main) {
+      const food = getFoodItems();
+      main.innerHTML = `
+        <div class="admin-topbar">
+          <h1>Manage Menu</h1>
+          <button class="btn btn-primary" id="addFoodBtn">+ Add Food Item</button>
+        </div>
+        <div class="admin-panel-section">
+          <table class="data-table">
+            <thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${food.map(f => `
+                <tr>
+                  <td>
+                    <div class="table-icon-cell">
+                      <div class="mini-icon">${f.icon}</div>
+                      <div>
+                        <div style="font-weight:700;">${f.name}</div>
+                        <div style="font-size:0.78rem; color:var(--gray);">${f.desc.slice(0, 40)}...</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>${f.category}</td>
+                  <td>Rs. ${f.price}</td>
+                  <td>
+                    <div class="action-icons">
+                      <button class="icon-btn edit-food" data-id="${f.id}" title="Edit">✏️</button>
+                      <button class="icon-btn delete delete-food" data-id="${f.id}" title="Delete">🗑️</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById('addFoodBtn').addEventListener('click', () => openFoodModal());
+      main.querySelectorAll('.edit-food').forEach(btn =>
+        btn.addEventListener('click', () => openFoodModal(parseInt(btn.dataset.id)))
+      );
+      main.querySelectorAll('.delete-food').forEach(btn =>
+        btn.addEventListener('click', () => {
+          if (confirm('Delete this food item? This cannot be undone.')) {
+            let items = getFoodItems().filter(f => f.id !== parseInt(btn.dataset.id));
+            saveFoodItems(items);
+            showToast('Food item deleted');
+            renderMenuManager(main);
+          }
+        })
+      );
+    }
+
+    function openFoodModal(id = null) {
+      const modal = document.getElementById('foodModal');
+      const title = document.getElementById('modalTitle');
+      const form = document.getElementById('foodForm');
+      form.reset();
+
+      if (id) {
+        const food = getFoodItems().find(f => f.id === id);
+        title.textContent = 'Edit Food Item';
+        document.getElementById('foodId').value = food.id;
+        document.getElementById('foodName').value = food.name;
+        document.getElementById('foodCategory').value = food.category;
+        document.getElementById('foodPrice').value = food.price;
+        document.getElementById('foodIcon').value = food.icon;
+        document.getElementById('foodDesc').value = food.desc;
+      } else {
+        title.textContent = 'Add Food Item';
+        document.getElementById('foodId').value = '';
+      }
+      modal.classList.add('show');
+    }
+
+    document.getElementById('cancelModal').addEventListener('click', () => {
+      document.getElementById('foodModal').classList.remove('show');
+    });
+
+    document.getElementById('foodForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const id = document.getElementById('foodId').value;
+      const items = getFoodItems();
+
+      const data = {
+        name: document.getElementById('foodName').value.trim(),
+        category: document.getElementById('foodCategory').value.trim(),
+        price: parseInt(document.getElementById('foodPrice').value),
+        icon: document.getElementById('foodIcon').value.trim() || '🍽️',
+        desc: document.getElementById('foodDesc').value.trim(),
+        tag: '', spicy: false
+      };
+
+      if (id) {
+        const idx = items.findIndex(f => f.id === parseInt(id));
+        items[idx] = { ...items[idx], ...data };
+        showToast('Food item updated');
+      } else {
+        const newId = items.length ? Math.max(...items.map(f => f.id)) + 1 : 1;
+        items.push({ id: newId, ...data });
+        showToast('Food item added');
+      }
+
+      saveFoodItems(items);
+      document.getElementById('foodModal').classList.remove('show');
+      renderMenuManager(document.getElementById('adminMain'));
+    });
+
+    // ---------------- ORDERS MANAGER ----------------
+    function renderOrdersManager(main) {
+      const orders = getOrders().sort((a, b) => new Date(b.date) - new Date(a.date));
+      main.innerHTML = `
+        <div class="admin-topbar"><h1>All Orders</h1></div>
+        <div class="admin-panel-section">
+          <table class="data-table">
+            <thead><tr><th>Order ID</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${orders.map(o => `
+                <tr>
+                  <td><b>${o.id}</b><div style="font-size:0.75rem; color:var(--gray);">${new Date(o.date).toLocaleDateString()}</div></td>
+                  <td>${o.customerName}</td>
+                  <td>${o.phone}</td>
+                  <td>${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}</td>
+                  <td>Rs. ${o.total}</td>
+                  <td><span class="status-badge ${statusClass(o.status)}">${o.status}</span></td>
+                  <td><button class="btn btn-secondary btn-sm update-status" data-id="${o.id}">Update</button></td>
+                </tr>
+              `).join('') || `<tr><td colspan="7" style="text-align:center; color:var(--gray);">No orders placed yet</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      main.querySelectorAll('.update-status').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const order = getOrders().find(o => o.id === btn.dataset.id);
+          document.getElementById('statusOrderId').value = order.id;
+          document.getElementById('statusSelect').value = order.status;
+          document.getElementById('statusModal').classList.add('show');
+        });
+      });
+    }
+
+    document.getElementById('cancelStatusModal').addEventListener('click', () => {
+      document.getElementById('statusModal').classList.remove('show');
+    });
+
+    document.getElementById('saveStatusBtn').addEventListener('click', () => {
+      const id = document.getElementById('statusOrderId').value;
+      const newStatus = document.getElementById('statusSelect').value;
+      const orders = getOrders();
+      const idx = orders.findIndex(o => o.id === id);
+      orders[idx].status = newStatus;
+      saveOrders(orders);
+      document.getElementById('statusModal').classList.remove('show');
+      showToast('Order status updated');
+      renderOrdersManager(document.getElementById('adminMain'));
+    });
+
+    document.addEventListener('DOMContentLoaded', renderAdminShell);
+  </script>
+</body>
+</html>

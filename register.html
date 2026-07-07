@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up | Zaiqa Express</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div id="siteNavbar"></div>
+
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-side">
+        <span class="brand-mark">🍴</span>
+        <h2>Join Zaiqa Express</h2>
+        <p>Create your free account to start ordering your favourite meals, save your delivery details, and track every order you place.</p>
+      </div>
+      <div class="auth-form-side">
+        <h2>Create Account</h2>
+        <p class="auth-sub">It only takes a minute.</p>
+
+        <div class="alert-banner" id="regAlert"></div>
+
+        <form id="registerForm" novalidate>
+          <div class="form-group">
+            <label for="regName">Full Name</label>
+            <input type="text" id="regName" placeholder="e.g. Ayesha Khan" autocomplete="name">
+            <div class="form-error" id="errName"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="regEmail">Email Address</label>
+            <input type="email" id="regEmail" placeholder="you@example.com" autocomplete="email">
+            <div class="form-error" id="errEmail"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="regPhone">Phone Number</label>
+            <input type="tel" id="regPhone" placeholder="03XX-XXXXXXX" autocomplete="tel">
+            <div class="form-error" id="errPhone"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="regPassword">Password</label>
+              <input type="password" id="regPassword" placeholder="Min 6 characters" autocomplete="new-password">
+              <div class="form-error" id="errPassword"></div>
+            </div>
+            <div class="form-group">
+              <label for="regConfirm">Confirm Password</label>
+              <input type="password" id="regConfirm" placeholder="Re-enter password" autocomplete="new-password">
+              <div class="form-error" id="errConfirm"></div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+        </form>
+
+        <div class="form-footer-link">
+          Already have an account? <a href="login.html">Login here</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim().toLowerCase();
+      const phone = document.getElementById('regPhone').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const confirm = document.getElementById('regConfirm').value;
+
+      // clear old errors
+      ['errName','errEmail','errPhone','errPassword','errConfirm'].forEach(id => document.getElementById(id).textContent = '');
+      const alertBox = document.getElementById('regAlert');
+      alertBox.className = 'alert-banner';
+
+      let valid = true;
+
+      if (name.length < 3) {
+        document.getElementById('errName').textContent = 'Please enter your full name.';
+        valid = false;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        document.getElementById('errEmail').textContent = 'Please enter a valid email address.';
+        valid = false;
+      }
+      if (phone.length < 7) {
+        document.getElementById('errPhone').textContent = 'Please enter a valid phone number.';
+        valid = false;
+      }
+      if (password.length < 6) {
+        document.getElementById('errPassword').textContent = 'Password must be at least 6 characters.';
+        valid = false;
+      }
+      if (password !== confirm) {
+        document.getElementById('errConfirm').textContent = 'Passwords do not match.';
+        valid = false;
+      }
+
+      if (!valid) return;
+
+      const users = getUsers();
+      if (users.some(u => u.email === email)) {
+        alertBox.textContent = 'An account with this email already exists.';
+        alertBox.classList.add('show', 'alert-error');
+        return;
+      }
+
+      const newUser = {
+        id: 'cust-' + Date.now(),
+        name, email, phone, password,
+        role: 'customer'
+      };
+      users.push(newUser);
+      saveUsers(users);
+
+      alertBox.textContent = 'Account created successfully! Redirecting to login...';
+      alertBox.classList.add('show', 'alert-success');
+
+      setTimeout(() => window.location.href = 'login.html', 1200);
+    });
+  </script>
+</body>
+</html>

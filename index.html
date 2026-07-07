@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zaiqa Express | Online Food Ordering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div id="siteNavbar"></div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <span class="hero-eyebrow">🔥 Now delivering across Bahawalpur</span>
+        <h1>Order your favourite food <span>online</span>, fast.</h1>
+        <p>Browse the menu, add items to your cart, and track your order — all from one simple system built for hungry students and families alike.</p>
+        <div class="hero-actions">
+          <a href="menu.html" class="btn btn-primary">View Menu</a>
+          <a href="register.html" class="btn btn-secondary" style="border-color:#FBF6EE; color:#FBF6EE;">Create Account</a>
+        </div>
+      </div>
+      <div class="hero-ticket">
+        <div class="ticket-head">
+          <span>ORDER #1042</span>
+          <span>🍴</span>
+        </div>
+        <div class="ticket-row"><span>Chicken Biryani x1</span><b>Rs. 350</b></div>
+        <div class="ticket-row"><span>Zinger Burger x2</span><b>Rs. 500</b></div>
+        <div class="ticket-row"><span>Fresh Lime Soda x1</span><b>Rs. 80</b></div>
+        <div class="ticket-total"><span>Total</span><span>Rs. 930</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">How it works</span>
+        <h2>From cravings to delivery in 4 steps</h2>
+        <p>A simple flow that takes you from browsing to a hot meal at your door.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>Sign Up</h3>
+          <p>Create your free account in under a minute.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>Browse Menu</h3>
+          <p>Explore dishes across categories and filters.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>Add to Cart</h3>
+          <p>Pick your items and adjust quantities.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">4</div>
+          <h3>Place Order</h3>
+          <p>Checkout and track your order status.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURED MENU -->
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Popular right now</span>
+        <h2>Customer favourites</h2>
+        <p>A small taste of what's on the full menu.</p>
+      </div>
+      <div class="menu-grid" id="featuredMenu"></div>
+      <div style="text-align:center; margin-top:36px;">
+        <a href="menu.html" class="btn btn-dark">See Full Menu →</a>
+      </div>
+    </div>
+  </section>
+
+  <div id="siteFooter"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/cart-utils.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const items = getFoodItems().slice(0, 6);
+      const grid = document.getElementById('featuredMenu');
+      grid.innerHTML = items.map(renderFoodCard).join('');
+      attachCartHandlers(grid);
+    });
+  </script>
+</body>
+</html>

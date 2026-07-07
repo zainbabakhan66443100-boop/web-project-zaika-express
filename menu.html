@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu | Zaiqa Express</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div id="siteNavbar"></div>
+
+  <section class="page-header">
+    <div class="container">
+      <h1>Our Full Menu</h1>
+      <p>Hand-picked dishes, cooked fresh and delivered hot.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="filter-bar" id="filterBar"></div>
+      <div class="menu-grid" id="menuGrid"></div>
+    </div>
+  </section>
+
+  <div id="siteFooter"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/cart-utils.js"></script>
+  <script>
+    let activeCategory = 'All';
+
+    function getCategories() {
+      const items = getFoodItems();
+      return ['All', ...new Set(items.map(i => i.category))];
+    }
+
+    function renderFilters() {
+      const bar = document.getElementById('filterBar');
+      const cats = getCategories();
+      bar.innerHTML = cats.map(cat =>
+        `<button class="filter-chip ${cat === activeCategory ? 'active' : ''}" data-cat="${cat}">${cat}</button>`
+      ).join('');
+
+      bar.querySelectorAll('.filter-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          activeCategory = chip.dataset.cat;
+          renderFilters();
+          renderMenu();
+        });
+      });
+    }
+
+    function renderMenu() {
+      const items = getFoodItems();
+      const filtered = activeCategory === 'All' ? items : items.filter(i => i.category === activeCategory);
+      const grid = document.getElementById('menuGrid');
+      grid.innerHTML = filtered.length
+        ? filtered.map(renderFoodCard).join('')
+        : `<div class="empty-state" style="grid-column:1/-1;"><div class="icon">🍽️</div><h3>No items in this category</h3><p>Try a different filter.</p></div>`;
+      attachCartHandlers(grid);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderFilters();
+      renderMenu();
+    });
+  </script>
+</body>
+</html>
